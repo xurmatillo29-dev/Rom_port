@@ -1,1 +1,51 @@
+name: Build PenguinOS GSI (from Alioth)
 
+on:
+  workflow_dispatch:
+    inputs:
+      rom_url:
+        description: 'POCO F3 (alioth) PenguinOS .zip Direct Link'
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Diskda joy bo‘shatish
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get clean
+
+      - name: Paketlarni o‘rnatish
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git aria2 p7zip-full zip unzip python3 python3-pip brotli simg2img erofs-utils
+
+      - name: ErfanGSIs yuklash
+        run: |
+          git clone --recurse-submodules https://github.com
+          cd ErfanGSIs
+          sudo bash setup.sh
+
+      - name: PenguinOS (alioth) ROM yuklab olish
+        run: |
+          mkdir -p ~/rom
+          aria2c -x16 -s16 "${{ github.event.inputs.rom_url }}" -d ~/rom -o alioth_penguin.zip
+
+      - name: GSI ga aylantirish
+        run: |
+          cd ErfanGSIs
+          sudo ./url2GSI.sh ~/rom/alioth_penguin.zip Generic:AOSP
+
+      - name: Siqish (XZ)
+        run: |
+          cd ErfanGSIs/output
+          xz -9 -T0 *.img
+
+      - name: Yuklab olish uchun chiqarish
+        uses: actions/upload-artifact@v4
+        with:
+          name: PenguinOS-Taoyao-GSI
+          path: ErfanGSIs/output/*.img.xz
+          retention-days: 5
+          
