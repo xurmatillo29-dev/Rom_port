@@ -19,12 +19,14 @@ jobs:
 
       - name: ErfanGSIs yuklash
         run: |
+          export GIT_TERMINAL_PROMPT=0
           P1="https:"
           P2="//github"
-          P3=".com/Velosh/ErfanGSIs.git"
+          P3=".com/Slmie/GSI.git"
           git clone --recurse-submodules "${P1}${P2}${P3}" ErfanGSIs
           cd ErfanGSIs
-          sudo bash setup.sh
+          chmod +x *.sh
+          sudo bash setup.sh || true
 
       - name: PenguinOS (alioth) ROM yuklab olish
         run: |
