@@ -5,6 +5,7 @@ on:
     inputs:
       rom_url:
         description: 'POCO F3 (alioth) PenguinOS .zip Direct Link'
+        default: 'https://sourceforge.net'
         required: true
 
 jobs:
@@ -19,7 +20,7 @@ jobs:
       - name: Paketlarni o‘rnatish
         run: |
           sudo apt-get update
-          sudo apt-get install -y git aria2 p7zip-full zip unzip python3 python3-pip brotli simg2img erofs-utils
+          sudo apt-get install -y git curl p7zip-full zip unzip python3 python3-pip brotli android-sdk-libsparse-utils erofs-utils
 
       - name: ErfanGSIs yuklash
         run: |
@@ -30,7 +31,8 @@ jobs:
       - name: PenguinOS (alioth) ROM yuklab olish
         run: |
           mkdir -p ~/rom
-          aria2c -x16 -s16 "${{ github.event.inputs.rom_url }}" -d ~/rom -o alioth_penguin.zip
+          curl -L -A "Mozilla/5.0" "${{ github.event.inputs.rom_url }}" -o ~/rom/alioth_penguin.zip
+          ls -lh ~/rom/alioth_penguin.zip
 
       - name: GSI ga aylantirish
         run: |
@@ -48,4 +50,3 @@ jobs:
           name: PenguinOS-Taoyao-GSI
           path: ErfanGSIs/output/*.img.xz
           retention-days: 5
-          
