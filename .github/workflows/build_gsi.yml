@@ -15,7 +15,7 @@ jobs:
       - name: Paketlarni o‘rnatish
         run: |
           sudo apt-get update
-          sudo apt-get install -y git curl wget p7zip-full zip unzip python3 python3-pip python3-dev python3-protobuf liblzma-dev build-essential brotli android-sdk-libsparse-utils erofs-utils
+          sudo apt-get install -y git curl wget aria2 p7zip-full zip unzip python3 python3-pip python3-dev python3-protobuf liblzma-dev build-essential brotli android-sdk-libsparse-utils erofs-utils
           sudo pip3 install protobuf==3.20.3 pycryptodome six
 
       - name: GSI Tool yuklash va Android 17 patch
@@ -32,7 +32,6 @@ jobs:
           grep -rl "16" . | xargs sed -i 's/"16"/"16" | "17"/g; s/16)/16|17)/g' 2>/dev/null || true
           LATEST_VER=$(ls -1 roms | sort -n | tail -n 1)
           cp -r "roms/$LATEST_VER" roms/17
-          ls -la roms/17
           chmod +x *.sh
           sudo bash setup.sh || true
 
@@ -42,7 +41,7 @@ jobs:
           D1="https:"
           D2="//master.dl.sourceforge"
           D3=".net/project/sanjis-releses/alioth/PenguinOS/PenguinOS-celerity-20261109-gms-alioth.zip?viasf=1"
-          wget -O ~/rom/alioth_penguin.zip "${D1}${D2}${D3}"
+          aria2c -x 16 -s 16 -k 1M -d ~/rom -o alioth_penguin.zip "${D1}${D2}${D3}"
           ls -lh ~/rom/alioth_penguin.zip
 
       - name: GSI ga aylantirish
