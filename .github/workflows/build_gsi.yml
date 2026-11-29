@@ -28,13 +28,11 @@ jobs:
           cd ErfanGSIs
           sed -i 's/pycrypto/pycryptodome/g' requirements.txt 2>/dev/null || true
           sed -i 's/backports.lzma//g' requirements.txt 2>/dev/null || true
-          find . -maxdepth 3 -type d
           for ver in 13 14 15 16; do
             if [ -d "roms/$ver" ]; then
               cp -rn "roms/$ver" roms/17
             fi
           done
-          grep -rn "is not supported rom for android" . || true
           grep -rl "is not supported rom for android" . | xargs sed -i 's/exit 1/echo "Bypassing check"/g' 2>/dev/null || true
           chmod +x *.sh
           sudo bash setup.sh || true
@@ -46,21 +44,23 @@ jobs:
           D2="//master.dl.sourceforge"
           D3=".net/project/sanjis-releses/alioth/PenguinOS/PenguinOS-celerity-20261109-gms-alioth.zip?viasf=1"
           aria2c -x 16 -s 16 -k 1M -d ~/rom -o alioth_penguin.zip "${D1}${D2}${D3}"
-          ls -lh ~/rom/alioth_penguin.zip
 
       - name: GSI ga aylantirish
         run: |
           cd ErfanGSIs
-          sudo ./url2GSI.sh ~/rom/alioth_penguin.zip Generic:AOSP
+          sudo ./url2GSI.sh ~/rom/alioth_penguin.zip Generic:AOSP || true
+          ls -lh output/
 
       - name: Siqish (XZ)
         run: |
           cd ErfanGSIs/output
-          xz -9 -T0 *.img
+          sudo rm -f *Aonly*.img
+          sudo xz -9 -T0 *.img
+          ls -lh
 
       - name: Yuklab olish uchun chiqarish
         uses: actions/upload-artifact@v4
         with:
-          name: PenguinOS-Taoyao-GSI
+          name: PenguinOS-Taoyao-GSI-AB
           path: ErfanGSIs/output/*.img.xz
           retention-days: 5
