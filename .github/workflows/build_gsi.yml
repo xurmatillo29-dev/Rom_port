@@ -15,8 +15,8 @@ jobs:
       - name: Paketlarni o‘rnatish
         run: |
           sudo apt-get update
-          sudo apt-get install -y git curl wget p7zip-full zip unzip python3 python3-pip python3-dev liblzma-dev build-essential brotli android-sdk-libsparse-utils erofs-utils
-          pip3 install pycryptodome protobuf six
+          sudo apt-get install -y git curl wget p7zip-full zip unzip python3 python3-pip python3-dev python3-protobuf liblzma-dev build-essential brotli android-sdk-libsparse-utils erofs-utils
+          sudo pip3 install protobuf==3.20.3 pycryptodome six
 
       - name: GSI Tool yuklash
         run: |
@@ -39,7 +39,6 @@ jobs:
           D3=".net/project/sanjis-releses/alioth/PenguinOS/PenguinOS-celerity-20261109-gms-alioth.zip?viasf=1"
           wget -O ~/rom/alioth_penguin.zip "${D1}${D2}${D3}"
           ls -lh ~/rom/alioth_penguin.zip
-          file ~/rom/alioth_penguin.zip
 
       - name: GSI ga aylantirish
         run: |
