@@ -24,7 +24,8 @@ jobs:
 
       - name: ErfanGSIs yuklash
         run: |
-          git clone --recurse-submodules https://github.com
+          REPO="https://github.com"
+          git clone --recurse-submodules "$REPO" ErfanGSIs
           cd ErfanGSIs
           sudo bash setup.sh
 
