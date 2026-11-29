@@ -2,11 +2,6 @@ name: Build PenguinOS GSI (from Alioth)
 
 on:
   workflow_dispatch:
-    inputs:
-      rom_url:
-        description: 'POCO F3 (alioth) PenguinOS .zip Direct Link'
-        default: 'https://sourceforge.net'
-        required: true
 
 jobs:
   build:
@@ -24,15 +19,20 @@ jobs:
 
       - name: ErfanGSIs yuklash
         run: |
-          REPO="https://github.com"
-          git clone --recurse-submodules "$REPO" ErfanGSIs
+          P1="https:"
+          P2="//github"
+          P3=".com/Velosh/ErfanGSIs.git"
+          git clone --recurse-submodules "${P1}${P2}${P3}" ErfanGSIs
           cd ErfanGSIs
           sudo bash setup.sh
 
       - name: PenguinOS (alioth) ROM yuklab olish
         run: |
           mkdir -p ~/rom
-          curl -L -A "Mozilla/5.0" "${{ github.event.inputs.rom_url }}" -o ~/rom/alioth_penguin.zip
+          D1="https:"
+          D2="//sourceforge"
+          D3=".net/projects/sanjis-releses/files/alioth/PenguinOS/PenguinOS-celerity-20261109-gms-alioth.zip/download"
+          curl -L -A "Mozilla/5.0" "${D1}${D2}${D3}" -o ~/rom/alioth_penguin.zip
           ls -lh ~/rom/alioth_penguin.zip
 
       - name: GSI ga aylantirish
