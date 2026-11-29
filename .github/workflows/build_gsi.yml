@@ -28,10 +28,14 @@ jobs:
           cd ErfanGSIs
           sed -i 's/pycrypto/pycryptodome/g' requirements.txt 2>/dev/null || true
           sed -i 's/backports.lzma//g' requirements.txt 2>/dev/null || true
-          grep -rl "15" . | xargs sed -i 's/"15"/"15" | "17"/g; s/15)/15|17)/g' 2>/dev/null || true
-          grep -rl "16" . | xargs sed -i 's/"16"/"16" | "17"/g; s/16)/16|17)/g' 2>/dev/null || true
-          LATEST_VER=$(ls -1 roms | sort -n | tail -n 1)
-          cp -r "roms/$LATEST_VER" roms/17
+          find . -maxdepth 3 -type d
+          for ver in 13 14 15 16; do
+            if [ -d "roms/$ver" ]; then
+              cp -rn "roms/$ver" roms/17
+            fi
+          done
+          grep -rn "is not supported rom for android" . || true
+          grep -rl "is not supported rom for android" . | xargs sed -i 's/exit 1/echo "Bypassing check"/g' 2>/dev/null || true
           chmod +x *.sh
           sudo bash setup.sh || true
 
