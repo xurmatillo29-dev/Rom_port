@@ -23,7 +23,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git curl wget aria2 p7zip-full zip unzip python3 python3-pip \
             liblzma-dev build-essential brotli android-sdk-libsparse-utils erofs-utils \
-            sim2img img2simg e2fsprogs attr cpio zstd
+            e2fsprogs attr cpio zstd
           sudo pip3 install protobuf==3.20.3 pycryptodome six
 
       - name: 3. Zamonaviy SGSI-build-tool (xiaoxindada) yuklash
@@ -31,6 +31,7 @@ jobs:
           git clone --depth=1 https://github.com SGSI
           cd SGSI
           chmod -R 777 *
+          ls -la
 
       - name: 4. Manba ROM faylini yuklab olish
         run: |
@@ -42,15 +43,14 @@ jobs:
         run: |
           cd SGSI
           mkdir -p tmp out
-          # ROM arxivini ochib ichidagi payload.bin yoki .img fayllarni SGSI ga tayyorlash
           unzip -q ~/rom/source_rom.zip -d tmp/
+          ls -lh tmp/
           sudo ./make.sh AB tmp/
           ls -lh out/
 
       - name: 6. Tayyor system.img faylini ajratib olish va siqish
         run: |
           mkdir -p ~/final
-          # Yig‘ilgan A/B system.img faylini topib ~/final papkasiga olish
           find SGSI/out -type f -name "*.img" | head -n 1 | xargs -I {} mv {} ~/final/PenguinOS-Taoyao-AB.img
           ls -lh ~/final/
           cd ~/final
