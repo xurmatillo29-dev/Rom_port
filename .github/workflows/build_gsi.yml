@@ -20,8 +20,9 @@ jobs:
             liblzma-dev build-essential brotli android-sdk-libsparse-utils erofs-utils \
             e2fsprogs attr cpio zstd default-jre golang-go
           sudo pip3 install protobuf==3.20.3 pycryptodome six
-          G_PKG="github.com"
-          go install "$G_PKG"
+          G_P1="github"
+          G_P2=".com/ssut/payload-dumper-go@latest"
+          go install "${G_P1}${G_P2}"
           sudo cp ~/go/bin/payload-dumper-go /usr/local/bin/
           sudo chmod +x /usr/local/bin/payload-dumper-go
           payload-dumper-go -h | head -n 3
