@@ -13,13 +13,17 @@ jobs:
           sudo apt-get clean
           df -h
 
-      - name: 2. EROFS, Payload va Android vositalarini o‘rnatish
+      - name: 2. EROFS, Payload-dumper-go va Android vositalarini o‘rnatish
         run: |
           sudo apt-get update
           sudo apt-get install -y git curl wget aria2 p7zip-full zip unzip python3 python3-pip \
             liblzma-dev build-essential brotli android-sdk-libsparse-utils erofs-utils \
             e2fsprogs attr cpio zstd default-jre
           sudo pip3 install protobuf==3.20.3 pycryptodome six
+          P_GO="https://github.com"
+          wget -q "$P_GO" -O pdg.tar.gz
+          sudo tar -xzf pdg.tar.gz -C /usr/local/bin payload-dumper-go
+          sudo chmod +x /usr/local/bin/payload-dumper-go
 
       - name: 3. Zamonaviy SGSI-build-tool (xiaoxindada) yuklash
         run: |
@@ -28,28 +32,31 @@ jobs:
           G3=".com/xiaoxindada/SGSI-build-tool.git"
           git clone --recurse-submodules "${G1}${G2}${G3}" -b 12 SGSI
           cd SGSI
+          find . -name "*.py" -exec sed -i 's/1L/1/g' {} + 2>/dev/null || true
           chmod -R 777 *
-          ls -la
 
-      - name: 4. PenguinOS (alioth) ROM faylini yuklab olish
+      - name: 4. PenguinOS (alioth) ROM yuklash va Payload ochish
         run: |
-          mkdir -p SGSI/tmp
+          mkdir -p ~/rom SGSI/tmp
           D1="https:"
           D2="//master.dl.sourceforge"
           D3=".net/project/sanjis-releses/alioth/PenguinOS/PenguinOS-celerity-20261109-gms-alioth.zip?viasf=1"
-          aria2c -x 16 -s 16 -k 1M -d SGSI/tmp -o source_rom.zip "${D1}${D2}${D3}"
+          aria2c -x 16 -s 16 -k 1M -d ~/rom -o source_rom.zip "${D1}${D2}${D3}"
+          unzip -q ~/rom/source_rom.zip payload.bin -d ~/rom/
+          payload-dumper-go -p system,system_ext,product,vendor,odm -o SGSI/tmp ~/rom/payload.bin
+          rm -rf ~/rom
           ls -lh SGSI/tmp/
 
-      - name: 5. ROM'ni ochish va Treble SGSI yig‘ish
+      - name: 5. Treble SGSI yig‘ish
         run: |
           cd SGSI
-          sudo ./make.sh --ab AOSP ./tmp/source_rom.zip --fix-bug
-          ls -lh out/ || ls -lh SGSI/ || ls -lh
+          sudo ./make.sh --ab AOSP ./tmp --fix-bug
+          ls -lh out/ || ls -lh
 
       - name: 6. Tayyor system.img faylini ajratib olish va siqish
         run: |
           mkdir -p ~/final
-          find SGSI -type f -name "*.img" -size +1G | head -n 1 | xargs -I {} mv {} ~/final/PenguinOS-Taoyao-AB.img
+          find SGSI/out -type f -name "*.img" -size +1G | head -n 1 | xargs -I {} mv {} ~/final/PenguinOS-Taoyao-AB.img
           ls -lh ~/final/
           cd ~/final
           xz -6 -T0 PenguinOS-Taoyao-AB.img
