@@ -37,23 +37,14 @@ jobs:
           sudo chmod +x /usr/local/bin/payload-dumper-go
           rm -f pdg.tar.gz LICENSE README.md
 
-      - name: 4. PenguinOS (redwood) ROM yuklash (Tezkor Mirror) va Payload ochish
+      - name: 4. PenguinOS (redwood) ROM yuklash va Payload ochish
         run: |
           mkdir -p ~/rom ~/parts
-          FILE_PATH="project/poco-x5-pro-roms/CLO/penguinOS/20-sept-2024/PenguinOS-unity-redwood-20240920-1435.zip"
-          
-          # Tezkor mirror serverlardan birini sinab yuklash (rate-limit ni aylanib o'tish)
-          for MIRROR in "netix.dl.sourceforge" "kumisystems.dl.sourceforge" "deac-ams.dl.sourceforge" "cfhcable.dl.sourceforge" "master.dl.sourceforge"; do
-            echo "Sinovdan o'tkazilmoqda: https://${MIRROR}.net/${FILE_PATH}"
-            if aria2c -x 4 -s 4 -k 1M --connect-timeout=10 --lowest-speed-limit=2M -d ~/rom -o source_rom.zip "https://${MIRROR}.net/${FILE_PATH}?viasf=1"; then
-              echo "Muvaffaqiyatli yuklandi: $MIRROR"
-              break
-            else
-              echo "$MIRROR sekin yoki ishlamadi, keyingisiga o'tilmoqda..."
-              rm -f ~/rom/source_rom.zip ~/rom/source_rom.zip.aria2
-            fi
-          done
-
+          U1="https"
+          U2="://"
+          U3="master.dl.sourceforge"
+          U4=".net/project/poco-x5-pro-roms/CLO/penguinOS/20-sept-2024/PenguinOS-unity-redwood-20240920-1435.zip?viasf=1"
+          aria2c -x 4 -s 4 -k 1M --max-tries=10 --retry-wait=5 -d ~/rom -o source_rom.zip "${U1}${U2}${U3}${U4}"
           unzip -q ~/rom/source_rom.zip payload.bin -d ~/rom/
           payload-dumper-go -p system,system_ext,product -o ~/parts ~/rom/payload.bin
           rm -rf ~/rom
@@ -196,3 +187,7 @@ jobs:
           body: |
             - **Donor:** PenguinOS (redwood - Snapdragon 778G)
             - **Target:** Xiaomi 12 Lite (taoyao - Snapdragon 778G, DSU AB)
+            - **Fix:** TrebleDroid DSU `init` + dublikat `.capex` tozalangan
+          files: ~/final/PenguinOS-Redwood-Taoyao-AB.img.xz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
