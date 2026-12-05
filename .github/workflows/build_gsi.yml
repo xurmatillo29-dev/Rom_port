@@ -1,4 +1,4 @@
-name: Build SGSI (PenguinOS -> Taoyao DSU)
+name: Build SGSI (PenguinOS Redwood A14 -> Taoyao DSU)
 
 on:
   workflow_dispatch:
@@ -34,35 +34,35 @@ jobs:
           sudo chmod +x /usr/local/bin/payload-dumper-go
           rm -f pdg.tar.gz LICENSE README.md
 
-      - name: 4. PenguinOS (alioth) ROM yuklash va Payload ochish
+      - name: 4. PenguinOS (redwood - Android 14) ROM yuklash va Payload ochish
         run: |
           mkdir -p ~/rom ~/parts
           U1="https"
           U2="://"
           U3="master.dl.sourceforge"
-          U4=".net/project/sanjis-releses/alioth/PenguinOS/PenguinOS-celerity-20261109-gms-alioth.zip?viasf=1"
+          U4=".net/project/poco-x5-pro-roms/CLO/penguinOS/20-sept-2024/PenguinOS-unity-redwood-20240920-1435.zip?viasf=1"
           aria2c -x 16 -s 16 -k 1M -d ~/rom -o source_rom.zip "${U1}${U2}${U3}${U4}"
           unzip -q ~/rom/source_rom.zip payload.bin -d ~/rom/
           payload-dumper-go -p system,system_ext,product -o ~/parts ~/rom/payload.bin
           rm -rf ~/rom
           ls -lh ~/parts/
 
-      - name: 5. TrebleDroid (PHH/VNDK/VINTF) tayyor bazasini yuklash
+      - name: 5. TrebleDroid Android 14 (PHH/VNDK/VINTF) bazasini yuklash
         run: |
           mkdir -p ~/base
           U1="https"
           U2="://"
           U3="api.github"
-          U4=".com/repos/TrebleDroid/treble_experimentations/releases"
-          BASE_URL=$(curl -s "${U1}${U2}${U3}${U4}" | jq -r '.[].assets[] | select(.name == "system-td-arm64-vanilla.img.xz") | .browser_download_url' | head -n 1)
-          
+          U4=".com/repos/ponces/treble_aosp/releases"
+          # Android 14 (2024) bazasini aniq tanlab olish
+          BASE_URL=$(curl -s "${U1}${U2}${U3}${U4}" | jq -r '.[].assets[] | select(.name | test("aosp-arm64-ab-vanilla-14\\.0-2024.*\\.img\\.xz$")) | .browser_download_url' | head -n 1)
+
           if [ -z "$BASE_URL" ] || [ "$BASE_URL" = "null" ]; then
-            U4_ALT=".com/repos/ponces/treble_aosp/releases"
-            BASE_URL=$(curl -s "${U1}${U2}${U3}${U4_ALT}" | jq -r '.[].assets[] | select(.name | test("aosp-arm64-ab-vanilla.*\\.img\\.xz$")) | .browser_download_url' | head -n 1)
+            BASE_URL=$(curl -s "${U1}${U2}${U3}${U4}" | jq -r '.[].assets[] | select(.name | test("aosp-arm64-ab-vanilla.*\\.img\\.xz$")) | .browser_download_url' | head -n 1)
           fi
 
           if [ -z "$BASE_URL" ] || [ "$BASE_URL" = "null" ]; then
-            echo "XATO: TrebleDroid GSI baza topilmadi!"
+            echo "XATO: TrebleDroid Android 14 GSI baza topilmadi!"
             exit 1
           fi
           echo "Yuklanmoqda: $BASE_URL"
@@ -70,7 +70,7 @@ jobs:
           xz -d ~/base/base.img.xz
           ls -lh ~/base/base.img
 
-      - name: 6. Bo‘limlarni ochish va APEX/TrebleDroid moslashuvi bilan birlashtirish
+      - name: 6. Bo‘limlarni ochish va TrebleDroid A14 bazasi bilan birlashtirish
         run: |
           mkdir -p ~/sgsi_work/sys_mnt ~/sgsi_work/prod_mnt ~/sgsi_work/ext_mnt ~/sgsi_work/base_mnt ~/sgsi_work/merged ~/sgsi_work/contexts
 
@@ -119,14 +119,29 @@ jobs:
           sudo cp -a $HOME/sgsi_work/treble_backup/phh/phh* $HOME/sgsi_work/merged/system/bin/ 2>/dev/null || true
           sudo cp -a $HOME/sgsi_work/treble_backup/phh/*.rc $HOME/sgsi_work/merged/system/etc/init/ 2>/dev/null || true
 
+          # Dublikat .capex va .apex to'qnashuvini hal qilish
+          for APEX_DIR in "$HOME/sgsi_work/merged/system/apex" "$HOME/sgsi_work/merged/system/system_ext/apex"; do
+            if [ -d "$APEX_DIR" ]; then
+              for CAPEX in "$APEX_DIR"/*.capex; do
+                [ -e "$CAPEX" ] || continue
+                BASE_APEX="${CAPEX%.capex}.apex"
+                if [ -e "$BASE_APEX" ]; then
+                  sudo rm -f "$CAPEX"
+                fi
+              done
+            fi
+          done
+
           sudo umount $HOME/sgsi_work/sys_mnt
           sudo umount $HOME/sgsi_work/prod_mnt
           sudo umount $HOME/sgsi_work/ext_mnt
           sudo umount $HOME/sgsi_work/base_mnt
           sudo rm -rf ~/parts ~/base ~/sgsi_work/treble_backup
 
-          sudo find $HOME/sgsi_work/merged -type f -iname "*alioth*.apk" -delete 2>/dev/null || true
+          # Redwood ga xos overlay'larni tozalash
+          sudo find $HOME/sgsi_work/merged -type f -iname "*redwood*.apk" -delete 2>/dev/null || true
 
+          # SELinux kontekstlarini jamlash
           sudo find $HOME/sgsi_work/merged -name "*file_contexts*" -exec cat {} + | sudo tee $HOME/sgsi_work/contexts/all_file_contexts > /dev/null
           sudo sed -i 's|^/product/|/system/product/|g' $HOME/sgsi_work/contexts/all_file_contexts
           sudo sed -i 's|^/system_ext/|/system/system_ext/|g' $HOME/sgsi_work/contexts/all_file_contexts
@@ -138,7 +153,7 @@ jobs:
           echo "Yig'ilgan tizim hajmi: ${SIZE_MB}MB -> Yaratiladigan system.img hajmi: ${IMG_SIZE}MB"
 
           mkdir -p ~/final
-          OUT_IMG="$HOME/final/PenguinOS-Taoyao-AB.img"
+          OUT_IMG="$HOME/final/PenguinOS-Redwood-Taoyao-AB.img"
           dd if=/dev/zero of="$OUT_IMG" bs=1M count=$IMG_SIZE
           mkfs.ext4 -F -L system -b 4096 "$OUT_IMG"
           tune2fs -c0 -i0 "$OUT_IMG"
@@ -159,13 +174,13 @@ jobs:
       - name: 7. Maksimal darajada siqish (xz -9e Extreme)
         run: |
           cd ~/final
-          xz -9e -T0 PenguinOS-Taoyao-AB.img
+          xz -9e -T0 PenguinOS-Redwood-Taoyao-AB.img
           ls -lh ~/final/
 
       - name: 8. Yuklab olish uchun chiqarish (Artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: PenguinOS-Taoyao-SGSI-AB
-          path: ~/final/PenguinOS-Taoyao-AB.img.xz
+          name: PenguinOS-Redwood-Taoyao-SGSI-AB
+          path: ~/final/PenguinOS-Redwood-Taoyao-AB.img.xz
           compression-level: 0
           retention-days: 5
