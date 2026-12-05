@@ -29,7 +29,7 @@ jobs:
           export PATH=$PATH:/usr/local/go/bin
           G_P1="github"
           G_P2=".com/ssut/payload-dumper-go@latest"
-          go install "${G_P1}${G_P2}"
+          go install "${G_P1}${G2}"
           sudo cp ~/go/bin/payload-dumper-go /usr/local/bin/
           sudo chmod +x /usr/local/bin/payload-dumper-go
           payload-dumper-go -h | head -n 3
@@ -66,15 +66,20 @@ jobs:
         run: |
           mkdir -p ~/final
           sudo chown -R runner:runner SGSI/
-          IMG_FILE=$(find SGSI/out -type f -name "*.img" -size +1G 2>/dev/null | head -n 1)
+          echo "=== SGSI ichidagi barcha .img fayllar ==="
+          find SGSI -type f -name "*.img" -exec ls -lh {} +
+
+          IMG_FILE=$(find SGSI -type f -name "*.img" -size +1G | grep -vE "vendor\.img|odm\.img|product\.img|system_ext\.img" | head -n 1)
+
           if [ -z "$IMG_FILE" ]; then
-            IMG_FILE=$(find SGSI -maxdepth 2 -type f -name "*.img" -size +1G | grep -vE "vendor|odm|product|system_ext" | head -n 1)
+            echo "XATO: Tayyor SGSI system.img topilmadi! 6-qadam logini tekshiring."
+            exit 1
           fi
+
           echo "Topilgan fayl: $IMG_FILE"
           mv "$IMG_FILE" ~/final/PenguinOS-Taoyao-AB.img
-          ls -lh ~/final/
           cd ~/final
-          xz -6 -T0 PenguinOS-Taoyao-AB.img
+          xz -4 -T0 PenguinOS-Taoyao-AB.img
           ls -lh ~/final/
 
       - name: 8. Yuklab olish uchun chiqarish (Artifact)
