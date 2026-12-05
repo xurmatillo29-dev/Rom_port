@@ -23,7 +23,11 @@ jobs:
 
       - name: 3. Payload-dumper-go o‘rnatish (tayyor binar)
         run: |
-          wget -q "https://github.com" -O pdg.tar.gz
+          U1="https"
+          U2="://"
+          U3="github"
+          U4=".com/ssut/payload-dumper-go/releases/download/1.2.2/payload-dumper-go_1.2.2_linux_amd64.tar.gz"
+          wget -q "${U1}${U2}${U3}${U4}" -O pdg.tar.gz
           tar -xzf pdg.tar.gz
           sudo mv payload-dumper-go /usr/local/bin/
           sudo chmod +x /usr/local/bin/payload-dumper-go
@@ -32,7 +36,11 @@ jobs:
 
       - name: 4. Zamonaviy SGSI-build-tool (xiaoxindada) yuklash
         run: |
-          git clone --recurse-submodules "https://github.com" -b 12 SGSI
+          U1="https"
+          U2="://"
+          U3="github"
+          U4=".com/xiaoxindada/SGSI-build-tool.git"
+          git clone --recurse-submodules "${U1}${U2}${U3}${U4}" -b 12 SGSI
           cd SGSI
           find . -name "*.py" -exec sed -i 's/1L/1/g' {} + 2>/dev/null || true
           chmod -R 777 *
@@ -40,7 +48,11 @@ jobs:
       - name: 5. PenguinOS (alioth) ROM yuklash va Payload ochish
         run: |
           mkdir -p ~/rom SGSI/tmp
-          aria2c -x 16 -s 16 -k 1M -d ~/rom -o source_rom.zip "https://sourceforge.net"
+          U1="https"
+          U2="://"
+          U3="master.dl.sourceforge"
+          U4=".net/project/sanjis-releses/alioth/PenguinOS/PenguinOS-celerity-20261109-gms-alioth.zip?viasf=1"
+          aria2c -x 16 -s 16 -k 1M -d ~/rom -o source_rom.zip "${U1}${U2}${U3}${U4}"
           unzip -q ~/rom/source_rom.zip payload.bin -d ~/rom/
           payload-dumper-go -p system,system_ext,product,vendor,odm -o SGSI/tmp ~/rom/payload.bin
           rm -rf ~/rom
