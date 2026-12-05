@@ -92,7 +92,6 @@ jobs:
           sudo cp -a $HOME/work/merged/system/etc/vintf/* $HOME/work/treble_backup/vintf/ 2>/dev/null || true
           sudo cp -a $HOME/work/merged/system/system_ext/apex/*vndk* $HOME/work/treble_backup/apex/ 2>/dev/null || true
 
-          # system ichidagi product va system_ext havolalarini chetlab o'tamiz (--exclude)
           sudo rsync -aX --exclude="etc/vintf" --exclude="etc/init/hw" --exclude="product" --exclude="system_ext" $HOME/work/sys_mnt/system/ $HOME/work/merged/system/
           sudo rsync -aX --exclude="etc/vintf" $HOME/work/prod_mnt/ $HOME/work/merged/system/product/
           sudo rsync -aX --exclude="etc/vintf" --exclude="apex/*vndk*" $HOME/work/ext_mnt/ $HOME/work/merged/system/system_ext/
@@ -104,7 +103,7 @@ jobs:
           sudo umount $HOME/work/prod_mnt
           sudo umount $HOME/work/ext_mnt
           sudo umount $HOME/work/base_mnt
-          rm -rf ~/parts ~/base ~/work/treble_backup
+          sudo rm -rf ~/parts ~/base ~/work/treble_backup
 
           sudo find $HOME/work/merged -iname "*alioth*" -exec rm -rf {} + 2>/dev/null || true
 
