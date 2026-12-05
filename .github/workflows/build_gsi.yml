@@ -95,12 +95,18 @@ jobs:
           sudo cp -a $HOME/work/merged/system/etc/init/phh* $HOME/work/treble_backup/phh/ 2>/dev/null || true
 
           for DIR in apex app priv-app framework fonts media usr; do
-            sudo rm -rf "$HOME/work/merged/system/$DIR"
-            sudo rsync -aX "$HOME/work/sys_mnt/system/$DIR" "$HOME/work/merged/system/"
+            if [ -d "$HOME/work/sys_mnt/system/$DIR" ]; then
+              sudo rm -rf "$HOME/work/merged/system/$DIR"
+              sudo rsync -aX "$HOME/work/sys_mnt/system/$DIR" "$HOME/work/merged/system/"
+            fi
           done
 
-          sudo rsync -aX "$HOME/work/sys_mnt/system/lib/" "$HOME/work/merged/system/lib/"
-          sudo rsync -aX "$HOME/work/sys_mnt/system/lib64/" "$HOME/work/merged/system/lib64/"
+          if [ -d "$HOME/work/sys_mnt/system/lib" ]; then
+            sudo rsync -aX "$HOME/work/sys_mnt/system/lib/" "$HOME/work/merged/system/lib/"
+          fi
+          if [ -d "$HOME/work/sys_mnt/system/lib64" ]; then
+            sudo rsync -aX "$HOME/work/sys_mnt/system/lib64/" "$HOME/work/merged/system/lib64/"
+          fi
 
           sudo rm -rf $HOME/work/merged/system/product/*
           sudo rsync -aX --exclude="etc/vintf" $HOME/work/prod_mnt/ $HOME/work/merged/system/product/
@@ -127,7 +133,6 @@ jobs:
           echo "/system/apex(/.*)? u:object_r:system_file:s0" | sudo tee -a $HOME/work/contexts/all_file_contexts > /dev/null
           echo "/system/system_ext/apex(/.*)? u:object_r:system_file:s0" | sudo tee -a $HOME/work/contexts/all_file_contexts > /dev/null
 
-          # Bo'sh joyni 250MB gacha optimallashtiramiz (hajmni yanada kichraytirish uchun)
           SIZE_MB=$(sudo du -sm $HOME/work/merged | awk '{print $1}')
           IMG_SIZE=$((SIZE_MB + 250))
           echo "Yig'ilgan tizim hajmi: ${SIZE_MB}MB -> Yaratiladigan system.img hajmi: ${IMG_SIZE}MB"
