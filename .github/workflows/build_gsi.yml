@@ -21,10 +21,10 @@ jobs:
             e2fsprogs attr cpio zstd default-jre
           sudo pip3 install protobuf==3.20.3 pycryptodome six
 
-      - name: 3. Yangi Go (1.27) va Payload-dumper-go o‘rnatish
+      - name: 3. Yangi Go va Payload-dumper-go o‘rnatish
         run: |
           GO_URL="https://go.dev"
-          wget -q "$GO_URL" -O go.tar.gz || wget -q "https://go.dev" -O go.tar.gz
+          wget -q "$GO_URL" -O go.tar.gz
           sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf go.tar.gz && rm go.tar.gz
           export PATH=$PATH:/usr/local/go/bin
           G_P1="github"
@@ -65,7 +65,13 @@ jobs:
       - name: 7. Tayyor system.img faylini ajratib olish va siqish
         run: |
           mkdir -p ~/final
-          find SGSI -type f -name "*.img" -size +1G | head -n 1 | xargs -I {} mv {} ~/final/PenguinOS-Taoyao-AB.img
+          sudo chown -R runner:runner SGSI/
+          IMG_FILE=$(find SGSI/out -type f -name "*.img" -size +1G 2>/dev/null | head -n 1)
+          if [ -z "$IMG_FILE" ]; then
+            IMG_FILE=$(find SGSI -maxdepth 2 -type f -name "*.img" -size +1G | grep -vE "vendor|odm|product|system_ext" | head -n 1)
+          fi
+          echo "Topilgan fayl: $IMG_FILE"
+          mv "$IMG_FILE" ~/final/PenguinOS-Taoyao-AB.img
           ls -lh ~/final/
           cd ~/final
           xz -6 -T0 PenguinOS-Taoyao-AB.img
