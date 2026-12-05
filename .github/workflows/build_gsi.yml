@@ -70,7 +70,7 @@ jobs:
           xz -d ~/base/base.img.xz
           ls -lh ~/base/base.img
 
-      - name: 6. Bo‘limlarni ochish va TrebleDroid bazasi bilan birlashtirish
+      - name: 6. Bo‘limlarni ochish va APEX/TrebleDroid moslashuvi bilan birlashtirish
         run: |
           mkdir -p ~/work/sys_mnt ~/work/prod_mnt ~/work/ext_mnt ~/work/base_mnt ~/work/merged ~/work/contexts
 
@@ -86,30 +86,55 @@ jobs:
           sudo mount -o ro,loop $HOME/parts/system_ext.img $HOME/work/ext_mnt
           sudo mount -o ro,loop $HOME/base/base.img $HOME/work/base_mnt
 
+          # 1. TrebleDroid bazasini asos sifatida ko'chirish
           sudo rsync -aX $HOME/work/base_mnt/ $HOME/work/merged/
 
-          mkdir -p ~/work/treble_backup/vintf ~/work/treble_backup/apex
+          # 2. TrebleDroid VINTF, VNDK va PHH fayllarini zaxiralash
+          mkdir -p ~/work/treble_backup/vintf ~/work/treble_backup/vndk ~/work/treble_backup/phh
           sudo cp -a $HOME/work/merged/system/etc/vintf/* $HOME/work/treble_backup/vintf/ 2>/dev/null || true
-          sudo cp -a $HOME/work/merged/system/system_ext/apex/*vndk* $HOME/work/treble_backup/apex/ 2>/dev/null || true
+          sudo cp -a $HOME/work/merged/system/system_ext/apex/*vndk* $HOME/work/treble_backup/vndk/ 2>/dev/null || true
+          sudo cp -a $HOME/work/merged/system/bin/phh* $HOME/work/treble_backup/phh/ 2>/dev/null || true
+          sudo cp -a $HOME/work/merged/system/etc/init/phh* $HOME/work/treble_backup/phh/ 2>/dev/null || true
 
-          sudo rsync -aX --exclude="etc/vintf" --exclude="etc/init/hw" --exclude="product" --exclude="system_ext" $HOME/work/sys_mnt/system/ $HOME/work/merged/system/
+          # 3. bootstrap-apexd-failed oldini olish: APEX va Framework papkalarini TOZA almashtirish
+          for DIR in apex app priv-app framework fonts media usr; do
+            sudo rm -rf "$HOME/work/merged/system/$DIR"
+            sudo rsync -aX "$HOME/work/sys_mnt/system/$DIR" "$HOME/work/merged/system/"
+          done
+
+          # Kutubxonalarni (lib/lib64) yangilash (TrebleDroid kutubxonalarini saqlagan holda)
+          sudo rsync -aX "$HOME/work/sys_mnt/system/lib/" "$HOME/work/merged/system/lib/"
+          sudo rsync -aX "$HOME/work/sys_mnt/system/lib64/" "$HOME/work/merged/system/lib64/"
+
+          # Product va System_ext ni dublikat APEX larsiz toza almashtirish
+          sudo rm -rf $HOME/work/merged/system/product/*
           sudo rsync -aX --exclude="etc/vintf" $HOME/work/prod_mnt/ $HOME/work/merged/system/product/
-          sudo rsync -aX --exclude="etc/vintf" --exclude="apex/*vndk*" $HOME/work/ext_mnt/ $HOME/work/merged/system/system_ext/
 
+          sudo rm -rf $HOME/work/merged/system/system_ext/*
+          sudo rsync -aX --exclude="etc/vintf" $HOME/work/ext_mnt/ $HOME/work/merged/system/system_ext/
+
+          # 4. Zaxiralangan TrebleDroid VINTF, VNDK (faqat yetishmayotgan versiyalar) va PHH fayllarini qaytarish
           sudo cp -a $HOME/work/treble_backup/vintf/* $HOME/work/merged/system/etc/vintf/ 2>/dev/null || true
-          sudo cp -a $HOME/work/treble_backup/apex/* $HOME/work/merged/system/system_ext/apex/ 2>/dev/null || true
+          sudo cp -an $HOME/work/treble_backup/vndk/* $HOME/work/merged/system/system_ext/apex/ 2>/dev/null || true
+          sudo cp -a $HOME/work/treble_backup/phh/phh* $HOME/work/merged/system/bin/ 2>/dev/null || true
+          sudo cp -a $HOME/work/treble_backup/phh/*.rc $HOME/work/merged/system/etc/init/ 2>/dev/null || true
 
+          # 5. Mount nuqtalarini yopish
           sudo umount $HOME/work/sys_mnt
           sudo umount $HOME/work/prod_mnt
           sudo umount $HOME/work/ext_mnt
           sudo umount $HOME/work/base_mnt
           sudo rm -rf ~/parts ~/base ~/work/treble_backup
 
+          # Alioth overlay'larini o'chirish
           sudo find $HOME/work/merged -iname "*alioth*" -exec rm -rf {} + 2>/dev/null || true
 
+          # SELinux kontekstlarini jamlash va apexd uchun qoidalar qo'shish
           sudo find $HOME/work/merged -name "*file_contexts*" -exec cat {} + | sudo tee $HOME/work/contexts/all_file_contexts > /dev/null
           sudo sed -i 's|^/product/|/system/product/|g' $HOME/work/contexts/all_file_contexts
           sudo sed -i 's|^/system_ext/|/system/system_ext/|g' $HOME/work/contexts/all_file_contexts
+          echo "/system/apex(/.*)? u:object_r:system_file:s0" | sudo tee -a $HOME/work/contexts/all_file_contexts > /dev/null
+          echo "/system/system_ext/apex(/.*)? u:object_r:system_file:s0" | sudo tee -a $HOME/work/contexts/all_file_contexts > /dev/null
 
           SIZE_MB=$(sudo du -sm $HOME/work/merged | awk '{print $1}')
           IMG_SIZE=$((SIZE_MB + 450))
