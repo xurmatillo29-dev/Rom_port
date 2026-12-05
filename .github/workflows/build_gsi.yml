@@ -19,8 +19,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git curl wget aria2 p7zip-full zip unzip python3 python3-pip \
             liblzma-dev build-essential brotli android-sdk-libsparse-utils erofs-utils \
-            e2fsprogs attr cpio zstd default-jre rsync xz-utils file
-          # e2fsdroid ni o'rnatish (agar apt da bo'lmasa, mke2fs bilan zaxira usul ishlaydi)
+            e2fsprogs attr cpio zstd default-jre rsync xz-utils file jq
           sudo apt-get install -y e2fsdroid 2>/dev/null || true
 
       - name: 3. Payload-dumper-go o‘rnatish
@@ -54,9 +53,9 @@ jobs:
           U1="https"
           U2="://"
           U3="api.github"
-          U4=".com/repos/ponces/treble_aosp/releases/latest"
-          BASE_URL=$(curl -s "${U1}${U2}${U3}${U4}" | grep "browser_download_url.*arm64_bvN.*\.img\.xz" | head -n 1 | cut -d '"' -f 4)
-          if [ -z "$BASE_URL" ]; then
+          U4=".com/repos/TrebleDroid/treble_experimentations/releases"
+          BASE_URL=$(curl -s "${U1}${U2}${U3}${U4}" | jq -r '.[0].assets[] | select(.name | test("system-td-arm64-ab-vanilla.*\\.img\\.xz$")) | .browser_download_url' | head -n 1)
+          if [ -z "$BASE_URL" ] || [ "$BASE_URL" = "null" ]; then
             echo "XATO: TrebleDroid GSI baza topilmadi!"
             exit 1
           fi
