@@ -54,7 +54,13 @@ jobs:
           U2="://"
           U3="api.github"
           U4=".com/repos/TrebleDroid/treble_experimentations/releases"
-          BASE_URL=$(curl -s "${U1}${U2}${U3}${U4}" | jq -r '.[0].assets[] | select(.name | test("system-td-arm64-ab-vanilla.*\\.img\\.xz$")) | .browser_download_url' | head -n 1)
+          BASE_URL=$(curl -s "${U1}${U2}${U3}${U4}" | jq -r '.[].assets[] | select(.name == "system-td-arm64-vanilla.img.xz") | .browser_download_url' | head -n 1)
+          
+          if [ -z "$BASE_URL" ] || [ "$BASE_URL" = "null" ]; then
+            U4_ALT=".com/repos/ponces/treble_aosp/releases"
+            BASE_URL=$(curl -s "${U1}${U2}${U3}${U4_ALT}" | jq -r '.[].assets[] | select(.name | test("aosp-arm64-ab-vanilla.*\\.img\\.xz$")) | .browser_download_url' | head -n 1)
+          fi
+
           if [ -z "$BASE_URL" ] || [ "$BASE_URL" = "null" ]; then
             echo "XATO: TrebleDroid GSI baza topilmadi!"
             exit 1
