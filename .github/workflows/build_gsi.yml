@@ -157,4 +157,3 @@ jobs:
           name: PenguinOS-Taoyao-SGSI-AB
           path: ~/final/PenguinOS-Taoyao-AB.img.xz
           retention-days: 5
-          
