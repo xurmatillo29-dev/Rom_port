@@ -21,25 +21,21 @@ jobs:
             e2fsprogs attr cpio zstd default-jre
           sudo pip3 install protobuf==3.20.3 pycryptodome six
 
-      - name: 3. Yangi Go va Payload-dumper-go o‘rnatish
+      - name: 3. Go muhitini sozlash
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: 3.1. Payload-dumper-go o‘rnatish
         run: |
-          GO_URL="https://go.dev"
-          wget -q "$GO_URL" -O go.tar.gz
-          sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf go.tar.gz && rm go.tar.gz
-          export PATH=$PATH:/usr/local/go/bin
-          G_P1="github"
-          G_P2=".com/ssut/payload-dumper-go@latest"
-          go install "${G_P1}${G2}"
+          go install https://github.com
           sudo cp ~/go/bin/payload-dumper-go /usr/local/bin/
           sudo chmod +x /usr/local/bin/payload-dumper-go
           payload-dumper-go -h | head -n 3
 
       - name: 4. Zamonaviy SGSI-build-tool (xiaoxindada) yuklash
         run: |
-          G1="https:"
-          G2="//github"
-          G3=".com/xiaoxindada/SGSI-build-tool.git"
-          git clone --recurse-submodules "${G1}${G2}${G3}" -b 12 SGSI
+          git clone --recurse-submodules https://github.com -b 12 SGSI
           cd SGSI
           find . -name "*.py" -exec sed -i 's/1L/1/g' {} + 2>/dev/null || true
           chmod -R 777 *
@@ -47,10 +43,7 @@ jobs:
       - name: 5. PenguinOS (alioth) ROM yuklash va Payload ochish
         run: |
           mkdir -p ~/rom SGSI/tmp
-          D1="https:"
-          D2="//master.dl.sourceforge"
-          D3=".net/project/sanjis-releses/alioth/PenguinOS/PenguinOS-celerity-20261109-gms-alioth.zip?viasf=1"
-          aria2c -x 16 -s 16 -k 1M -d ~/rom -o source_rom.zip "${D1}${D2}${D3}"
+          aria2c -x 16 -s 16 -k 1M -d ~/rom -o source_rom.zip "https://sourceforge.net"
           unzip -q ~/rom/source_rom.zip payload.bin -d ~/rom/
           payload-dumper-go -p system,system_ext,product,vendor,odm -o SGSI/tmp ~/rom/payload.bin
           rm -rf ~/rom
