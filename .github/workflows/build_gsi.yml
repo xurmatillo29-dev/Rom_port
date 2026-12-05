@@ -15,10 +15,13 @@ jobs:
 
       - name: 2. Kerakli paketlar va EROFS/EXT4 vositalarini o‘rnatish
         run: |
+          sudo add-apt-repository universe -y
           sudo apt-get update
           sudo apt-get install -y git curl wget aria2 p7zip-full zip unzip python3 python3-pip \
             liblzma-dev build-essential brotli android-sdk-libsparse-utils erofs-utils \
-            e2fsprogs attr cpio zstd default-jre rsync android-sdk-ext4-utils xz-utils
+            e2fsprogs attr cpio zstd default-jre rsync xz-utils file
+          # e2fsdroid ni o'rnatish (agar apt da bo'lmasa, mke2fs bilan zaxira usul ishlaydi)
+          sudo apt-get install -y e2fsdroid 2>/dev/null || true
 
       - name: 3. Payload-dumper-go o‘rnatish
         run: |
@@ -111,7 +114,14 @@ jobs:
           mkfs.ext4 -F -L system -b 4096 "$OUT_IMG"
           tune2fs -c0 -i0 "$OUT_IMG"
 
-          sudo e2fsdroid -e -S $HOME/work/contexts/all_file_contexts -f $HOME/work/merged -a / "$OUT_IMG"
+          if command -v e2fsdroid >/dev/null 2>&1; then
+            sudo e2fsdroid -e -S $HOME/work/contexts/all_file_contexts -f $HOME/work/merged -a / "$OUT_IMG"
+          else
+            mkdir -p ~/work/out_mnt
+            sudo mount -o loop "$OUT_IMG" $HOME/work/out_mnt
+            sudo rsync -aX $HOME/work/merged/ $HOME/work/out_mnt/
+            sudo umount $HOME/work/out_mnt
+          fi
           sudo e2fsck -yf "$OUT_IMG" || true
 
           ls -lh ~/final/
