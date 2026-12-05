@@ -35,7 +35,7 @@ jobs:
 
       - name: 4. Zamonaviy SGSI-build-tool (xiaoxindada) yuklash
         run: |
-          git clone --recurse-submodules https://github.com -b 12 SGSI
+          git clone --recurse-submodules https://github.com/xiaoxindada/SGSI-build-tool.git -b 12 SGSI
           cd SGSI
           find . -name "*.py" -exec sed -i 's/1L/1/g' {} + 2>/dev/null || true
           chmod -R 777 *
