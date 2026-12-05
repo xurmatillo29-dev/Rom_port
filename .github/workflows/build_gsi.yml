@@ -42,9 +42,9 @@ jobs:
           mkdir -p ~/rom ~/parts
           U1="https"
           U2="://"
-          U3="sourceforge"
-          U4=".net/projects/poco-x5-pro-roms/files/CLO/penguinOS/20-sept-2024/PenguinOS-unity-redwood-20240920-1435.zip/download"
-          aria2c -U "Mozilla/5.0" -x 8 -s 8 -k 1M -d ~/rom -o source_rom.zip "${U1}${U2}${U3}${U4}"
+          U3="master.dl.sourceforge"
+          U4=".net/project/poco-x5-pro-roms/CLO/penguinOS/20-sept-2024/PenguinOS-unity-redwood-20240920-1435.zip?viasf=1"
+          aria2c -x 16 -s 16 -k 1M -d ~/rom -o source_rom.zip "${U1}${U2}${U3}${U4}"
           unzip -q ~/rom/source_rom.zip payload.bin -d ~/rom/
           payload-dumper-go -p system,system_ext,product -o ~/parts ~/rom/payload.bin
           rm -rf ~/rom
@@ -89,10 +89,8 @@ jobs:
           sudo mount -o ro,loop $HOME/parts/system_ext.img $HOME/sgsi_work/ext_mnt
           sudo mount -o ro,loop $HOME/base/base.img $HOME/sgsi_work/base_mnt
 
-          # 1. TrebleDroid bazasini ko'chirish (DSU init va fstab patchlari shu yerda)
           sudo rsync -aX $HOME/sgsi_work/base_mnt/ $HOME/sgsi_work/merged/
 
-          # 2. TrebleDroid ning DSU-moslashtirilgan init, VINTF, VNDK va PHH fayllarini zaxiralash
           mkdir -p ~/sgsi_work/treble_backup/vintf ~/sgsi_work/treble_backup/vndk ~/sgsi_work/treble_backup/phh
           sudo cp -a $HOME/sgsi_work/merged/system/bin/init $HOME/sgsi_work/treble_backup/init_td
           sudo cp -a $HOME/sgsi_work/merged/system/etc/vintf/* $HOME/sgsi_work/treble_backup/vintf/ 2>/dev/null || true
@@ -100,7 +98,6 @@ jobs:
           sudo cp -a $HOME/sgsi_work/merged/system/bin/phh* $HOME/sgsi_work/treble_backup/phh/ 2>/dev/null || true
           sudo cp -a $HOME/sgsi_work/merged/system/etc/init/phh* $HOME/sgsi_work/treble_backup/phh/ 2>/dev/null || true
 
-          # 3. PenguinOS (redwood) papkalarini toza ko'chirish
           for DIR in apex app priv-app framework fonts media usr; do
             if [ -d "$HOME/sgsi_work/sys_mnt/system/$DIR" ]; then
               sudo rm -rf "$HOME/sgsi_work/merged/system/$DIR"
@@ -121,14 +118,12 @@ jobs:
           sudo rm -rf $HOME/sgsi_work/merged/system/system_ext/*
           sudo rsync -aX --exclude="etc/vintf" $HOME/sgsi_work/ext_mnt/ $HOME/sgsi_work/merged/system/system_ext/
 
-          # 4. Zaxiralangan TrebleDroid init, VINTF, VNDK va PHH fayllarini qaytarish
           sudo cp -a $HOME/sgsi_work/treble_backup/init_td $HOME/sgsi_work/merged/system/bin/init
           sudo cp -a $HOME/sgsi_work/treble_backup/vintf/* $HOME/sgsi_work/merged/system/etc/vintf/ 2>/dev/null || true
           sudo cp -an $HOME/sgsi_work/treble_backup/vndk/* $HOME/sgsi_work/merged/system/system_ext/apex/ 2>/dev/null || true
           sudo cp -a $HOME/sgsi_work/treble_backup/phh/phh* $HOME/sgsi_work/merged/system/bin/ 2>/dev/null || true
           sudo cp -a $HOME/sgsi_work/treble_backup/phh/*.rc $HOME/sgsi_work/merged/system/etc/init/ 2>/dev/null || true
 
-          # 5. Dublikat .capex va .apex to'qnashuvini bartaraf etish
           for APEX_DIR in "$HOME/sgsi_work/merged/system/apex" "$HOME/sgsi_work/merged/system/system_ext/apex"; do
             if [ -d "$APEX_DIR" ]; then
               for CAPEX in "$APEX_DIR"/*.capex; do
@@ -147,10 +142,8 @@ jobs:
           sudo umount $HOME/sgsi_work/base_mnt
           sudo rm -rf ~/parts ~/base ~/sgsi_work/treble_backup
 
-          # Redwood ga xos overlay'larni tozalash
           sudo find $HOME/sgsi_work/merged -type f -iname "*redwood*.apk" -delete 2>/dev/null || true
 
-          # SELinux kontekstlarini jamlash
           sudo find $HOME/sgsi_work/merged -name "*file_contexts*" -exec cat {} + | sudo tee $HOME/sgsi_work/contexts/all_file_contexts > /dev/null
           sudo sed -i 's|^/product/|/system/product/|g' $HOME/sgsi_work/contexts/all_file_contexts
           sudo sed -i 's|^/system_ext/|/system/system_ext/|g' $HOME/sgsi_work/contexts/all_file_contexts
@@ -196,3 +189,5 @@ jobs:
             - **Target:** Xiaomi 12 Lite (taoyao - Snapdragon 778G, DSU AB)
             - **Fix:** TrebleDroid DSU `init` + dublikat `.capex` tozalangan
           files: ~/final/PenguinOS-Redwood-Taoyao-AB.img.xz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
