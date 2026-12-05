@@ -21,21 +21,18 @@ jobs:
             e2fsprogs attr cpio zstd default-jre
           sudo pip3 install protobuf==3.20.3 pycryptodome six
 
-      - name: 3. Go muhitini sozlash
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.23'
-
-      - name: 3.1. Payload-dumper-go o‘rnatish
+      - name: 3. Payload-dumper-go o‘rnatish (tayyor binar)
         run: |
-          go install https://github.com
-          sudo cp ~/go/bin/payload-dumper-go /usr/local/bin/
+          wget -q "https://github.com" -O pdg.tar.gz
+          tar -xzf pdg.tar.gz
+          sudo mv payload-dumper-go /usr/local/bin/
           sudo chmod +x /usr/local/bin/payload-dumper-go
+          rm -f pdg.tar.gz LICENSE README.md
           payload-dumper-go -h | head -n 3
 
       - name: 4. Zamonaviy SGSI-build-tool (xiaoxindada) yuklash
         run: |
-          git clone --recurse-submodules https://github.com/xiaoxindada/SGSI-build-tool.git -b 12 SGSI
+          git clone --recurse-submodules "https://github.com" -b 12 SGSI
           cd SGSI
           find . -name "*.py" -exec sed -i 's/1L/1/g' {} + 2>/dev/null || true
           chmod -R 777 *
