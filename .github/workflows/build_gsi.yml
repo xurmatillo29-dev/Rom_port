@@ -46,6 +46,7 @@ jobs:
           payload-dumper-go -p system,system_ext,product -o ~/parts ~/rom/payload.bin
           rm -rf ~/rom
           ls -lh ~/parts/
+          file ~/parts/*.img
 
       - name: 5. TrebleDroid (PHH/VNDK/VINTF) tayyor bazasini yuklash
         run: |
@@ -69,46 +70,59 @@ jobs:
           aria2c -x 16 -s 16 -k 1M -d ~/base -o base.img.xz "$BASE_URL"
           xz -d ~/base/base.img.xz
           ls -lh ~/base/base.img
+          file ~/base/base.img
 
-      - name: 6. EROFS bo‘limlarini ochish va TrebleDroid bazasi bilan birlashtirish
+      - name: 6. Bo‘limlarni ochish va TrebleDroid bazasi bilan birlashtirish
         run: |
           mkdir -p ~/work/sys_mnt ~/work/prod_mnt ~/work/ext_mnt ~/work/base_mnt ~/work/merged ~/work/contexts
 
-          sudo mount -t erofs -o ro,loop $HOME/parts/system.img $HOME/work/sys_mnt
-          sudo mount -t erofs -o ro,loop $HOME/parts/product.img $HOME/work/prod_mnt
-          sudo mount -t erofs -o ro,loop $HOME/parts/system_ext.img $HOME/work/ext_mnt
+          # Agar tasvirlar Android sparse formatida bo'lsa, oddiy raw img ga o'tkazish
+          for IMG in system product system_ext; do
+            if file "$HOME/parts/${IMG}.img" | grep -q "Android sparse image"; then
+              simg2img "$HOME/parts/${IMG}.img" "$HOME/parts/${IMG}_raw.img"
+              mv "$HOME/parts/${IMG}_raw.img" "$HOME/parts/${IMG}.img"
+            fi
+          done
 
-          if file $HOME/base/base.img | grep -q "EROFS"; then
-            sudo mount -t erofs -o ro,loop $HOME/base/base.img $HOME/work/base_mnt
-          else
-            sudo mount -o ro,loop $HOME/base/base.img $HOME/work/base_mnt
-          fi
+          # Fayl tizimini avtomatik aniqlab (ext4 yoki erofs) loop mount qilish
+          sudo mount -o ro,loop $HOME/parts/system.img $HOME/work/sys_mnt
+          sudo mount -o ro,loop $HOME/parts/product.img $HOME/work/prod_mnt
+          sudo mount -o ro,loop $HOME/parts/system_ext.img $HOME/work/ext_mnt
+          sudo mount -o ro,loop $HOME/base/base.img $HOME/work/base_mnt
 
+          # Avval TrebleDroid bazasini to'liq ko'chirib olamiz
           sudo rsync -aX $HOME/work/base_mnt/ $HOME/work/merged/
 
+          # TrebleDroid ichidagi muhim VNDK va VINTF papkalarini zaxiralash
           mkdir -p ~/work/treble_backup/vintf ~/work/treble_backup/apex
           sudo cp -a $HOME/work/merged/system/etc/vintf/* $HOME/work/treble_backup/vintf/ 2>/dev/null || true
           sudo cp -a $HOME/work/merged/system/system_ext/apex/*vndk* $HOME/work/treble_backup/apex/ 2>/dev/null || true
 
+          # PenguinOS fayllarini ustidan yozish (PHH/Treble fayllariga tegmasdan)
           sudo rsync -aX --exclude="etc/vintf" --exclude="etc/init/hw" $HOME/work/sys_mnt/system/ $HOME/work/merged/system/
           sudo rsync -aX --exclude="etc/vintf" $HOME/work/prod_mnt/ $HOME/work/merged/system/product/
           sudo rsync -aX --exclude="etc/vintf" --exclude="apex/*vndk*" $HOME/work/ext_mnt/ $HOME/work/merged/system/system_ext/
 
+          # Zaxiralangan TrebleDroid VINTF va VNDK fayllarini qaytarib joyiga qo'yish
           sudo cp -a $HOME/work/treble_backup/vintf/* $HOME/work/merged/system/etc/vintf/ 2>/dev/null || true
           sudo cp -a $HOME/work/treble_backup/apex/* $HOME/work/merged/system/system_ext/apex/ 2>/dev/null || true
 
+          # Mount nuqtalarini yopish
           sudo umount $HOME/work/sys_mnt
           sudo umount $HOME/work/prod_mnt
           sudo umount $HOME/work/ext_mnt
           sudo umount $HOME/work/base_mnt
           rm -rf ~/parts ~/base ~/work/treble_backup
 
+          # Alioth (Poco F3) ga xos qurilma overlay'larini tozalash
           sudo find $HOME/work/merged -iname "*alioth*" -exec rm -rf {} + 2>/dev/null || true
 
+          # SELinux file_contexts xaritasini jamlash
           sudo find $HOME/work/merged -name "*file_contexts*" -exec cat {} + | sudo tee $HOME/work/contexts/all_file_contexts > /dev/null
           sudo sed -i 's|^/product/|/system/product/|g' $HOME/work/contexts/all_file_contexts
           sudo sed -i 's|^/system_ext/|/system/system_ext/|g' $HOME/work/contexts/all_file_contexts
 
+          # Hajmni hisoblash va +450MB zaxira bilan ext4 yaratish
           SIZE_MB=$(sudo du -sm $HOME/work/merged | awk '{print $1}')
           IMG_SIZE=$((SIZE_MB + 450))
           echo "Yig'ilgan tizim hajmi: ${SIZE_MB}MB -> Yaratiladigan system.img hajmi: ${IMG_SIZE}MB"
